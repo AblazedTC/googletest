@@ -42,6 +42,8 @@
 
 #include <ostream>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 #include "gmock/gmock-matchers.h"
 
@@ -53,19 +55,31 @@ GTEST_DISABLE_MSC_WARNINGS_PUSH_(4100)
 
 namespace internal {
 
+// Detects whether T has a size() member function.
+template <typename T, typename = void>
+struct HasSizeMethod : std::false_type {};
+template <typename T>
+struct HasSizeMethod<T, std::void_t<decltype(std::declval<const T&>().size())>>
+    : std::true_type {};
+
 // Implements the polymorphic IsEmpty matcher, which
 // can be used as a Matcher<T> as long as T is either a container that defines
-// empty() and size() (e.g. std::vector or std::string), or a C-style string.
+// empty() (e.g. std::vector, std::string or std::forward_list), or a C-style
+// string. If T also defines size(), it is used to explain a mismatch.
 class [[nodiscard]] IsEmptyMatcher {
  public:
-  // Matches anything that defines empty() and size().
+  // Matches anything that defines empty().
   template <typename MatcheeContainerType>
   bool MatchAndExplain(const MatcheeContainerType& c,
                        MatchResultListener* listener) const {
     if (c.empty()) {
       return true;
     }
-    *listener << "whose size is " << c.size();
+    if constexpr (HasSizeMethod<MatcheeContainerType>::value) {
+      *listener << "whose size is " << c.size();
+    } else {
+      *listener << "which is not empty";
+    }
     return false;
   }
 

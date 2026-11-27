@@ -33,6 +33,7 @@
 
 #include <array>
 #include <cstdint>
+#include <forward_list>
 #include <memory>
 #include <ostream>
 #include <string>
@@ -165,6 +166,21 @@ TEST(IsEmptyTest, ExplainsResult) {
   EXPECT_EQ("", Explain(m, container));
   container.push_back(0);
   EXPECT_EQ("whose size is 1", Explain(m, container));
+}
+
+TEST(IsEmptyTest, WorksWithoutSize) {
+  std::forward_list<int> container;
+  EXPECT_THAT(container, IsEmpty());
+  container.push_front(0);
+  EXPECT_THAT(container, Not(IsEmpty()));
+}
+
+TEST(IsEmptyTest, ExplainsResultWithoutSize) {
+  Matcher<std::forward_list<int>> m = IsEmpty();
+  std::forward_list<int> container;
+  EXPECT_EQ("", Explain(m, container));
+  container.push_front(0);
+  EXPECT_EQ("which is not empty", Explain(m, container));
 }
 
 TEST(IsEmptyTest, WorksWithMoveOnly) {
